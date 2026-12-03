@@ -1,0 +1,40 @@
+/* Native Libadwaita accent & subtle hardware polish */
+
+@define-color accent_bg_color #ff5a1f;
+@define-color accent_fg_color #ffffff;
+@define-color accent_color #ff5a1f;
+
+.jbl-mono {
+    font-family: monospace;
+    font-variant-numeric: tabular-nums;
+    opacity: 0.75;
+}
+
+.theme-tile {
+    border-radius: 12px;
+    padding: 12px 8px;
+    transition: all 180ms ease;
+}
+
+.theme-tile.active {
+    background-color: alpha(@accent_bg_color, 0.18);
+    color: @accent_color;
+    box-shadow: inset 0 0 0 1.5px alpha(@accent_bg_color, 0.65);
+}
+
+.color-dot {
+    border-radius: 999px;
+    min-width: 26px;
+    min-height: 26px;
+    padding: 0;
+    border: 2px solid alpha(currentColor, 0.18);
+    transition: all 160ms ease;
+}
+
+.color-dot:hover {
+    border-color: currentColor;
+}
+
+.jbl-logo-img {
+    border-radius: 6px;
+}
