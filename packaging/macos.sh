@@ -5,6 +5,12 @@ bin=${1:?target binary required}
 version=${2:?release version required}
 out=${3:?output directory required}
 arch=${4:?target mac architecture required}
+[[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+case "$arch:$(uname -m)" in
+  arm64:arm64|x64:x86_64) ;;
+  *) echo "Refusing to package a DMG for $arch on $(uname -m)" >&2; exit 2 ;;
+esac
+test "$(uname -s)" = Darwin
 mkdir -p "$out"
 scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
@@ -12,6 +18,7 @@ payload="$scratch/download"
 app="$payload/OpenPulse5.app"
 mkdir -p "$payload"
 cp "$root/packaging/macos-readme.txt" "$payload/READ-ME-FIRST.txt"
+ln -s /Applications "$payload/Applications"
 install -m755 -d "$app/Contents/MacOS" "$app/Contents/Resources"
 install -m755 "$bin" "$app/Contents/MacOS/openpulse5"
 cp "$root/packaging/Info.plist" "$app/Contents/Info.plist"
@@ -49,4 +56,8 @@ done <<< "$deps"
 plutil -lint "$app/Contents/Info.plist"
 codesign --force --sign - "$app"
 codesign --verify --deep --strict "$app"
-ditto -c -k --sequesterRsrc "$payload" "$out/OpenPulse5-$version-macos-$arch.zip"
+# UDZO is a compressed read-only DMG understood directly by Finder.
+# Stage the image first so a failed hdiutil cannot leave an uploadable artifact.
+hdiutil create -quiet -volname OpenPulse5 -srcfolder "$payload" -fs HFS+ \
+  -format UDZO "$scratch/OpenPulse5.dmg"
+mv -f "$scratch/OpenPulse5.dmg" "$out/OpenPulse5-$version-macos-$arch.dmg"

@@ -2,7 +2,7 @@ name: Build OpenPulse5
 
 on:
   push:
-    branches: [main, rust/rewrite, "release/v*"]
+    branches: [main, release/v0.2.0]
     tags: ["v*"]
   pull_request:
   workflow_dispatch:
@@ -23,9 +23,6 @@ jobs:
           - os: ubuntu-24.04
             platform: linux
             arch: x64
-          - os: windows-2022
-            platform: windows
-            arch: x64
           - os: macos-15
             platform: macos
             arch: arm64
@@ -45,42 +42,14 @@ jobs:
       - name: Install macOS GTK runtime
         if: matrix.platform == 'macos'
         run: brew install pkgconf libadwaita adwaita-icon-theme
-      - name: Install Windows native GNU Rust and GTK runtime
-        if: matrix.platform == 'windows'
-        uses: msys2/setup-msys2@v2
-        with:
-          msystem: UCRT64
-          update: true
-          install: >-
-            zip
-            mingw-w64-ucrt-x86_64-rust
-            mingw-w64-ucrt-x86_64-gcc
-            mingw-w64-ucrt-x86_64-binutils
-            mingw-w64-ucrt-x86_64-pkgconf
-            mingw-w64-ucrt-x86_64-libadwaita
-            mingw-w64-ucrt-x86_64-adwaita-icon-theme
-            mingw-w64-ucrt-x86_64-librsvg
-      - name: Select Unix Rust toolchain
-        if: matrix.platform != 'windows'
+      - name: Select Rust
         run: |
           rustup toolchain install 1.100.1 --profile minimal
           rustup default 1.100.1
       - name: Test and compile native GTK frontend
-        if: matrix.platform != 'windows'
         run: |
-          pkg-config --atleast-version=1.4 libadwaita-1
           cargo test --locked
-          cargo build --locked --release
-      - name: Test and compile native Windows GTK frontend
-        if: matrix.platform == 'windows'
-        shell: msys2 {0}
-        run: |
-          set -euo pipefail
-          test "$MSYSTEM" = UCRT64
-          rustc -vV | grep -Fx 'host: x86_64-pc-windows-gnu'
-          pkg-config --atleast-version=1.4 libadwaita-1
-          cargo test --locked
-          cargo build --locked --release
+          ./scripts/build-from-source.sh
       - name: Determine release version
         id: version
         shell: bash
@@ -113,18 +82,6 @@ jobs:
           dpkg-deb --info "dist/openpulse5_${VERSION}_amd64.deb"
           rpm -qpl "dist/openpulse5-${VERSION}-1.x86_64.rpm"
           test "$(target/release/openpulse5 --version)" = "OpenPulse5 $VERSION"
-      - name: Build Windows portable archive
-        if: matrix.platform == 'windows'
-        shell: msys2 {0}
-        env:
-          VERSION: ${{ steps.version.outputs.value }}
-        run: bash packaging/windows.sh target/release/openpulse5.exe "$VERSION" dist
-      - name: Test extracted Windows application outside MSYS2
-        if: matrix.platform == 'windows'
-        shell: pwsh
-        env:
-          VERSION: ${{ steps.version.outputs.value }}
-        run: ./packaging/windows-smoke.ps1 -Archive "dist/OpenPulse5-$env:VERSION-windows-x64.zip"
       - name: Build and verify macOS app
         if: matrix.platform == 'macos'
         shell: bash
@@ -135,19 +92,7 @@ jobs:
           case "$ARCH:$(uname -m)" in arm64:arm64|x64:x86_64) ;; *) exit 1 ;; esac
           test "$(target/release/openpulse5 --version)" = "OpenPulse5 $VERSION"
           packaging/macos.sh target/release/openpulse5 "$VERSION" dist "$ARCH"
-          archive="dist/OpenPulse5-$VERSION-macos-$ARCH.zip"
-          unzip -t "$archive"
-          unpack=$(mktemp -d)
-          ditto -x -k "$archive" "$unpack"
-          exe="$unpack/OpenPulse5.app/Contents/MacOS/openpulse5"
-          codesign --verify --deep --strict "$unpack/OpenPulse5.app"
-          test "$("$exe" --version)" = "OpenPulse5 $VERSION"
-          mkdir -p "$unpack/qa-home"
-          HOME="$unpack/qa-home" GSETTINGS_BACKEND=memory "$exe" --preview &
-          child=$!
-          trap 'kill "$child" 2>/dev/null || true' EXIT
-          sleep 6
-          kill -0 "$child"
+          packaging/macos-smoke.sh "dist/OpenPulse5-$VERSION-macos-$ARCH.dmg" "$VERSION"
       - uses: actions/upload-artifact@v4
         with:
           name: openpulse5-${{ matrix.platform }}-${{ matrix.arch }}
@@ -155,7 +100,7 @@ jobs:
           if-no-files-found: error
 
   publish-release:
-    if: ${{ false }}
+    if: github.repository == 'Andreas154/OpenPulse-5' && github.event_name == 'push' && github.ref == 'refs/heads/release/v0.2.0'
     needs: package
     runs-on: ubuntu-latest
     permissions:
@@ -179,12 +124,11 @@ jobs:
           assets=(
             "dist/openpulse5_${version}_amd64.deb"
             "dist/openpulse5-${version}-1.x86_64.rpm"
-            "dist/OpenPulse5-${version}-windows-x64.zip"
-            "dist/OpenPulse5-${version}-macos-arm64.zip"
-            "dist/OpenPulse5-${version}-macos-x64.zip"
+            "dist/OpenPulse5-${version}-macos-arm64.dmg"
+            "dist/OpenPulse5-${version}-macos-x64.dmg"
           )
           for asset in "${assets[@]}"; do test -s "$asset"; done
-          (cd dist && sha256sum ./*.deb ./*.rpm ./*.zip > SHA256SUMS.txt)
+          (cd dist && sha256sum ./*.deb ./*.rpm ./*.dmg > SHA256SUMS.txt)
           if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             test "$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft --jq '.isDraft')" = true
             # A previous attempt may have left a draft. Do not mix builds.

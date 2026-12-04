@@ -3,7 +3,6 @@
 use std::collections::VecDeque;
 use std::time::{Duration, Instant};
 
-mod bridge;
 #[cfg(target_os = "linux")]
 #[path = "transport/linux.rs"]
 mod native;
@@ -13,9 +12,8 @@ mod native;
 #[cfg(not(any(target_os = "linux", target_os = "macos")))]
 #[path = "transport/unsupported.rs"]
 mod native;
-pub use bridge::bridge_stdio;
 
-#[derive(Clone, Debug, PartialEq, Eq, serde::Deserialize, serde::Serialize)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Device {
     pub address: String,
     pub name: String,
@@ -45,40 +43,23 @@ fn is_pulse(name: &str) -> bool {
 }
 
 pub fn discover() -> Result<Vec<Device>, String> {
-    match bridge::configured_host()? {
-        Some(host) => bridge::discover(&host),
-        None => native::discover(),
-    }
+    native::discover()
 }
 
-enum Route {
-    Direct(Direct),
-    Ssh(bridge::Session),
-}
-
-pub struct Connection(Route);
+pub struct Connection(Direct);
 impl Connection {
     pub fn connect(address: &str) -> Result<Self, String> {
-        address_bytes(address)?;
-        Ok(Self(match bridge::configured_host()? {
-            Some(host) => Route::Ssh(bridge::Session::connect(&host, address)?),
-            None => Route::Direct(Direct::connect(address)?),
-        }))
+        Direct::connect(address).map(Self)
     }
+
     /// Write a JBL characteristic value, not an ATT or L2CAP frame.
     pub fn write(&mut self, value: &[u8]) -> Result<(), String> {
-        check_value(value)?;
-        match &mut self.0 {
-            Route::Direct(d) => d.write(value),
-            Route::Ssh(s) => s.write(value),
-        }
+        self.0.write(value)
     }
+
     /// Read one characteristic notification; timeout is not a disconnect.
     pub fn read(&mut self, timeout: Duration) -> Result<Option<Vec<u8>>, String> {
-        match &mut self.0 {
-            Route::Direct(d) => d.read(timeout),
-            Route::Ssh(s) => s.read(timeout),
-        }
+        self.0.read(timeout)
     }
 }
 

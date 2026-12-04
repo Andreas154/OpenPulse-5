@@ -102,7 +102,6 @@ impl Worker {
         {
             let name = name.trim();
             self.online.get()
-                && !std::env::var_os("OPENPULSE_SSH_HOST").is_some_and(|s| !s.is_empty())
                 && !name.is_empty()
                 && name.len() <= 248
                 && !name.chars().any(char::is_control)

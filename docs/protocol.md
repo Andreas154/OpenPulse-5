@@ -159,9 +159,7 @@ Captured directly from `Edit Light show` in JBL Portable (`20:40:49 – 20:42:03
 
 ## Rust port and support
 
-These observations come from Bluetooth Classic ATT over BR/EDR. The BLE and
-RFCOMM user-mode APIs on Windows are not equivalent transports. Linux and the
-experimental macOS backend use Classic L2CAP; Windows has no direct backend.
+These observations come from Bluetooth Classic ATT over BR/EDR. Linux and the experimental macOS backend use Classic L2CAP.
 
 The repository includes only the 447-byte RGB palettes needed for Nebula,
 Lullaby and Marshmallow. Meadow and Poetry retain their original fallback

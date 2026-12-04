@@ -20,15 +20,11 @@ impl Default for Settings {
     }
 }
 fn config_base() -> Option<PathBuf> {
-    #[cfg(target_os = "windows")]
-    {
-        env::var_os("APPDATA").map(Into::into)
-    }
     #[cfg(target_os = "macos")]
     {
         env::var_os("HOME").map(|p| PathBuf::from(p).join("Library/Application Support"))
     }
-    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+    #[cfg(not(target_os = "macos"))]
     {
         env::var_os("XDG_CONFIG_HOME")
             .map(PathBuf::from)

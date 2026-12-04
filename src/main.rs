@@ -1,22 +1,10 @@
-#![cfg_attr(target_os = "windows", windows_subsystem = "windows")]
+#[cfg(not(any(target_os = "linux", target_os = "macos")))]
+compile_error!("OpenPulse5 supports Linux and macOS.");
 mod classic;
 mod protocol;
 mod transport;
 
 fn main() -> gtk4::glib::ExitCode {
-    if std::env::args_os()
-        .nth(1)
-        .is_some_and(|arg| arg == "--bridge-stdio")
-    {
-        return match transport::bridge_stdio() {
-            Ok(()) => gtk4::glib::ExitCode::SUCCESS,
-            Err(message) => {
-                eprintln!("{message}");
-                gtk4::glib::ExitCode::FAILURE
-            }
-        };
-    }
-
     let mut preview = false;
     for argument in std::env::args_os().skip(1) {
         if argument == "--preview" {

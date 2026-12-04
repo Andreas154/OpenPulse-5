@@ -29,15 +29,17 @@ The app is fully compiled in Rust and no longer requires Python. It retains the 
 | --- | --- | --- |
 | Debian 13+ / Ubuntu 24.04+, x86-64 | `.deb` | Linux Bluetooth Classic via BlueZ; Rust hardware QA pending |
 | Fedora, x86-64 | `.rpm` | Linux Bluetooth Classic via BlueZ; Rust hardware QA pending |
-| macOS, Apple Silicon / Intel | `.app` in a ZIP | Experimental Bluetooth Classic support; real-speaker QA pending |
-| Windows, x86-64 | Portable ZIP with `.exe` and GTK runtime | Optional Linux bridge over SSH; no direct Windows Bluetooth control |
+| macOS, Apple Silicon / Intel | `.dmg` for Apple Silicon or Intel | Experimental Bluetooth Classic support; real-speaker QA pending |
 
 On Debian or Ubuntu, install with `sudo apt install ./openpulse5_*_amd64.deb`;
 on Fedora use `sudo dnf install ./openpulse5-*.x86_64.rpm`. Use a normal desktop
 session with Bluetooth enabled. The Linux packages install the required GTK libraries. A package build does not verify a real speaker connection.
 
-On macOS, install the GTK runtime with `brew install libadwaita adwaita-icon-theme`, unzip the download, and open **OpenPulse5.app**. Allow Bluetooth access if prompted. The bundle is ad-hoc signed, not Apple-notarized. Windows
-downloads are unsigned.
+On macOS, install the GTK runtime with `brew install libadwaita adwaita-icon-theme`.
+Open the DMG and drag **OpenPulse5.app** into **Applications**. The DMG is the
+downloadable disk image; the app inside is what you launch. Allow Bluetooth
+access if prompted. The bundle is ad-hoc signed, not Apple-notarized. macOS
+startup is verified in CI; controlling a physical speaker on macOS is experimental.
 
 ## Start here
 
@@ -53,35 +55,27 @@ downloads are unsigned.
 | Ctrl + R | Reconnect |
 | Ctrl + Q | Quit |
 
-## Windows: control through a Linux bridge
-
-Install this same release on a Linux computer near your speaker. Pair the Pulse 5
-on Linux and confirm the Linux app can control it. The Linux computer must
-already be reachable over SSH, with `openpulse5` on your remote user's PATH.
-Use a trusted host and verify its SSH host key before proceeding. No desktop
-session or public web endpoint is required on that computer.
-
-Extract the whole Windows ZIP before running the EXE. From the extracted folder in PowerShell:
-
-```powershell
-$env:OPENPULSE_SSH_HOST = "pulse-linux" # Your existing SSH config alias
-.\bin\OpenPulse5.exe
-```
-
-OpenPulse5 runs the fixed `openpulse5 --bridge-stdio` command through your
-existing Windows OpenSSH client. It does not configure SSH, install a network
-listener, or handle your credentials. Direct Windows Bluetooth is not included.
-See [Bluetooth notes](docs/protocol.md) for why.
-
 ## Build or contribute
 
-Install the development packages for GTK4 and Libadwaita 1.4 or newer, plus `pkg-config`.
-On CachyOS or Arch: `sudo pacman -S gtk4 libadwaita pkgconf`.
+Install Rust with Cargo and the development dependencies for your platform:
+
+| Platform | Dependencies |
+| --- | --- |
+| CachyOS / Arch | `sudo pacman -S --needed base-devel pkgconf gtk4 libadwaita bluez` |
+| Debian 13+ / Ubuntu 24.04+ | `sudo apt install build-essential pkg-config libgtk-4-dev libadwaita-1-dev bluez` |
+| Fedora | `sudo dnf install gcc pkgconf-pkg-config gtk4-devel libadwaita-devel bluez` |
+| macOS | Install the Xcode command line tools with `xcode-select --install`, then `brew install pkgconf libadwaita adwaita-icon-theme` |
 
 ```sh
-cargo test --locked
-cargo run --locked --release
+git clone https://github.com/Andreas154/OpenPulse-5.git
+cd OpenPulse-5
+./scripts/build-from-source.sh
+./target/release/openpulse5 --preview
 ```
+
+Omit `--preview` to connect to a paired speaker. Run `cargo test --locked` for
+the offline protocol and UI tests. Release packaging instructions are in
+[docs/release.md](docs/release.md).
 
 See [the protocol notes](docs/protocol.md) for what the speaker actually receives.
 The [original Python version](https://github.com/Andreas154/OpenPulse-5/tree/aa36840)

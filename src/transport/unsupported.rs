@@ -1,6 +1,6 @@
 use super::{Channel, Device};
 use std::time::Duration;
-const WHY: &str = "Direct classic L2CAP control is not available on this platform. For live control, set OPENPULSE_SSH_HOST to a trusted SSH host running the Linux or macOS build near your paired speaker.";
+const WHY: &str = "Classic Bluetooth L2CAP is only available in OpenPulse5 on Linux and macOS.";
 pub(super) fn discover() -> Result<Vec<Device>, String> {
     Err(WHY.into())
 }
