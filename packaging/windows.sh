@@ -43,11 +43,28 @@ mkdir -p "$pkg/$pix/loaders"
 loaders=("$prefix/$pix/loaders/"*.dll)
 cp "${loaders[@]}" "$pkg/$pix/loaders/"
 gdk-pixbuf-query-loaders.exe "${loaders[@]}" |
-  sed -E "s|^\"[^\"]*[/\\\\]([^/\\\\\"]+\\.[dD][lL][lL])\"[[:space:]]*$|\"$pix/loaders/\\1\"|" > "$pkg/$pix/loaders.cache"
-grep -Fq "\"$pix/loaders/" "$pkg/$pix/loaders.cache"
-if grep -Eiq '^"[a-z]:|^"[/\\]' "$pkg/$pix/loaders.cache"; then
-  echo 'The pixbuf loader cache contains a non-relocatable path' >&2; exit 1
-fi
+  awk -v prefix="$pix/loaders/" '
+    { sub(/\r$/, "") }
+    /^[[:space:]]*"[^"]+\.[dD][lL][lL]"[[:space:]]*$/ {
+      module = $0
+      sub(/^[[:space:]]*"/, "", module)
+      sub(/"[[:space:]]*$/, "", module)
+      gsub(/\\/, "/", module)
+      sub(/^.*\//, "", module)
+      if (module !~ /^[A-Za-z0-9._+-]+\.[dD][lL][lL]$/) exit 2
+      print "\"" prefix module "\""
+      next
+    }
+    { print }
+  ' > "$pkg/$pix/loaders.cache"
+mapfile -t cache_entries < <(grep -Ei '^[[:space:]]*"[^"]+\.dll"[[:space:]]*$' "$pkg/$pix/loaders.cache")
+test "${#cache_entries[@]}" -eq "${#loaders[@]}"
+for module in "${loaders[@]}"; do
+  grep -Fxq "\"$pix/loaders/${module##*/}\"" "$pkg/$pix/loaders.cache" || {
+    echo 'The pixbuf loader cache does not reference every bundled DLL by a relative path.' >&2
+    exit 1
+  }
+done
 
 # Traverse the actual PE import graph, including each dynamically loaded image
 # module. Never copy Windows system DLLs, or silently accept a missing import.
