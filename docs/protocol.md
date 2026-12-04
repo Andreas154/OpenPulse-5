@@ -1,4 +1,4 @@
-# JBL Pulse 5 — Bluetooth Protocol Notes (Stage 1)
+# JBL Pulse 5 protocol notes
 
 **Captured From:** Pixel 9a (GrapheneOS) + JBL Portable (`com.harman.ble.jbllink`)  
 **Target Device:** JBL Pulse 5 (`andreas' JBL Pul`, Firmware `v0.7.5.7`)  
@@ -156,3 +156,13 @@ Captured directly from `Edit Light show` in JBL Portable (`20:40:49 – 20:42:03
 | **Canvas** | `0xc1` | Meadow | `0x02` | `aa9201c2c10002...` (454B) |
 | **Canvas** | `0xc1` | Marshmallow | `0x03` | `aa9201c2c10003...` (454B) |
 | **Canvas** | `0xc1` | Poetry | `0x04` | `aa9201c2c10004...` (454B) |
+
+## Rust port and support
+
+These observations come from Bluetooth Classic ATT over BR/EDR. The BLE and
+RFCOMM user-mode APIs on Windows are not equivalent transports. Linux and the
+experimental macOS backend use Classic L2CAP; Windows has no direct backend.
+
+The repository includes only the 447-byte RGB palettes needed for Nebula,
+Lullaby and Marshmallow. Meadow and Poetry retain their original fallback
+color and animation IDs; their actual palettes were not captured.

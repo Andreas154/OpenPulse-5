@@ -1,0 +1,148 @@
+name: Build OpenPulse5
+
+on:
+  push:
+    branches: [main, rust/rewrite, "release/v*"]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: openpulse5-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-22.04
+            platform: linux
+            arch: x64
+          - os: windows-2022
+            platform: windows
+            arch: x64
+          - os: macos-15
+            platform: macos
+            arch: arm64
+          - os: macos-15-intel
+            platform: macos
+            arch: x64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Linux build and packaging tools
+        if: matrix.platform == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pkg-config libx11-dev libxkbcommon-dev libxi-dev libgl1-mesa-dev libegl1-mesa-dev libwayland-dev rpm xvfb xauth
+      - name: Select Rust
+        run: |
+          rustup toolchain install 1.100.1 --profile minimal
+          rustup default 1.100.1
+      - name: Test
+        run: cargo test --locked
+      - name: Compile
+        run: cargo build --locked --release
+      - name: Determine release version
+        id: version
+        shell: bash
+        run: |
+          version=$(sed -nE 's/^version = "([0-9]+\.[0-9]+\.[0-9]+)"/\1/p' Cargo.toml | head -n1)
+          [[ -n "$version" ]]
+          if [[ "$GITHUB_REF" == refs/tags/* && "${GITHUB_REF_NAME}" != "v$version" ]]; then
+            echo "Tag does not match Cargo.toml" >&2
+            exit 1
+          fi
+          echo "value=$version" >> "$GITHUB_OUTPUT"
+      - name: Verify Linux GUI launch without a speaker
+        if: matrix.platform == 'linux'
+        shell: bash
+        run: |
+          set +e
+          LIBGL_ALWAYS_SOFTWARE=1 WINIT_UNIX_BACKEND=x11 timeout 7s xvfb-run -a target/release/openpulse5 --preview
+          code=$?
+          set -e
+          test "$code" -eq 124
+      - name: Build and verify Linux packages
+        if: matrix.platform == 'linux'
+        env:
+          VERSION: ${{ steps.version.outputs.value }}
+        run: |
+          packaging/linux.sh target/release/openpulse5 "$VERSION" dist
+          dpkg-deb --info "dist/openpulse5_${VERSION}_amd64.deb"
+          rpm -qpl "dist/openpulse5-${VERSION}-1.x86_64.rpm"
+          test "$(target/release/openpulse5 --version)" = "OpenPulse5 $VERSION"
+      - name: Build Windows executable download
+        if: matrix.platform == 'windows'
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.version.outputs.value }}
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
+          $exe = "dist/OpenPulse5-$env:VERSION-windows-x64.exe"
+          Copy-Item target/release/openpulse5.exe $exe
+          $process = Start-Process -FilePath $exe -ArgumentList '--version' -Wait -PassThru
+          if ($process.ExitCode -ne 0) { exit 1 }
+      - name: Build and verify macOS app
+        if: matrix.platform == 'macos'
+        shell: bash
+        env:
+          VERSION: ${{ steps.version.outputs.value }}
+          ARCH: ${{ matrix.arch }}
+        run: |
+          case "$ARCH:$(uname -m)" in arm64:arm64|x64:x86_64) ;; *) exit 1 ;; esac
+          test "$(target/release/openpulse5 --version)" = "OpenPulse5 $VERSION"
+          packaging/macos.sh target/release/openpulse5 "$VERSION" dist "$ARCH"
+          unzip -t "dist/OpenPulse5-$VERSION-macos-$ARCH.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: openpulse5-${{ matrix.platform }}-${{ matrix.arch }}
+          path: dist/*
+          if-no-files-found: error
+
+  publish-release:
+    if: github.event_name == 'push' && (startsWith(github.ref, 'refs/heads/release/v') || startsWith(github.ref, 'refs/tags/v'))
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: openpulse5-*
+          merge-multiple: true
+          path: dist
+      - name: Verify assets and publish prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag=${GITHUB_REF_NAME#release/}
+          version=$(sed -nE 's/^version = "([0-9]+\.[0-9]+\.[0-9]+)"$/\1/p' Cargo.toml)
+          test "$tag" = "v$version"
+          assets=(
+            "dist/openpulse5_${version}_amd64.deb"
+            "dist/openpulse5-${version}-1.x86_64.rpm"
+            "dist/OpenPulse5-${version}-windows-x64.exe"
+            "dist/OpenPulse5-${version}-macos-arm64.zip"
+            "dist/OpenPulse5-${version}-macos-x64.zip"
+          )
+          for asset in "${assets[@]}"; do test -s "$asset"; done
+          (cd dist && sha256sum ./*.deb ./*.rpm ./*.exe ./*-macos-*.zip > SHA256SUMS.txt)
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            test "$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft --jq '.isDraft')" = true
+            # A previous attempt may have left a draft. Do not mix builds.
+            test "$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json targetCommitish --jq '.targetCommitish')" = "$GITHUB_SHA"
+          else
+            test -f "docs/release-notes-$tag.md"
+            gh release create "$tag" --target "$GITHUB_SHA" --repo "$GITHUB_REPOSITORY" --draft --prerelease --title "OpenPulse5 $tag" --notes-file "docs/release-notes-$tag.md"
+          fi
+          gh release upload "$tag" --repo "$GITHUB_REPOSITORY" --clobber "${assets[@]}" dist/SHA256SUMS.txt
+          gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --draft=false --prerelease

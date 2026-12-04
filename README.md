@@ -1,73 +1,92 @@
-# OpenPulse5
+<p align="center">
+  <img src="assets/openpulse5-logo.svg" alt="" width="116" height="116">
+</p>
+<h1 align="center">OpenPulse5</h1>
+<p align="center"><strong>A desktop lighting controller for the JBL Pulse 5.</strong><br>
+Tune the light show without reaching for your phone.</p>
+<p align="center">
+  <a href="https://github.com/Andreas154/OpenPulse-5/releases"><img alt="Downloads and release notes" src="https://img.shields.io/badge/download-GitHub%20Releases-ff3f75?style=flat-square"></a>
+  <a href="https://github.com/Andreas154/OpenPulse-5/actions/workflows/build.yml"><img alt="Build and package status" src="https://img.shields.io/github/actions/workflow/status/Andreas154/OpenPulse-5/build.yml?style=flat-square"></a>
+</p>
 
-Open-source native Linux desktop lighting controller for the **JBL Pulse 5**, built with **GTK4 & Libadwaita**.
+## Make it yours
 
-> **Disclosure:** This application and its Bluetooth protocol documentation were built using AI-assisted reverse engineering (**Antigravity**) and tested on real **JBL Pulse 5** hardware on **CachyOS / Arch Linux**. Bug reports, protocol additions, and pull requests are very welcome!
+Change themes or select individual patterns. Paint the Canvas with a solid color,
+set a color loop, or adjust the body lights and bass ring separately. The app also
+controls brightness, tempo, ambient lighting and feedback tones, and can request
+the speaker’s battery level. It controls lighting, not audio playback.
 
----
+<p align="center">
+  <img src="docs/desktop.webp" alt="OpenPulse5 desktop preview showing the color wheel, brightness and light-show presets" width="900">
+</p>
 
-## Features
+## Downloads and Bluetooth support
 
-- **Native GTK4 / Libadwaita UI:** Adaptive two-column layout that scales smoothly to fullscreen, with Light & Dark mode support (`Adw.StyleManager`) and persistent settings (`~/.config/openpulse5/config.json`).
-- **Light Show Themes & Sub-Patterns:**
-  - **Nature:** Campfire, Aurora, Sea Wave, Universe
-  - **Party:** Spin, Rhythm, Strobe, Geometry, Rainbow
-  - **Spiritual:** Hover, Flow, Focus
-  - **Cocktail:** Mojito, Fruit Gin, Tequila Sunrise, Cherry Margarita
-  - **Weather:** Sky, Cloud, Rain, Snow, Storm *(includes one-click Restore All 5)*
-  - **Canvas:** Nebula, Lullaby, Meadow, Marshmallow, Poetry + custom solid color painting
-- **Color Studio:** Anti-aliased HSV Color Wheel with 60 fps puck glide, 8 quick color presets, live `#RRGGBB` hex readout, and **Color Loop** toggle.
-- **Zones & Brightness:** Independent toggles for **Main Body** (360° light tube) and **Bass Ring** (bottom passive radiator), plus a 50 ms-throttled **Brightness** slider (`0x14`–`0x50`).
-- **Playback & Speaker:** 3-speed **Tempo** selector (`Slow`, `Medium`, `Fast`), **Ambient Sound Light**, **Feedback Tone**, live **Battery** readout, and **Rename Speaker** (updates app title & BlueZ device alias).
+Get the package for your system from [GitHub Releases](https://github.com/Andreas154/OpenPulse-5/releases).
+The Rust application doesn’t require Python or GTK.
 
----
+| Platform | Download | Hardware control |
+| --- | --- | --- |
+| Debian / Ubuntu, x86-64 | `.deb` | Linux Bluetooth Classic via BlueZ; Rust hardware QA pending |
+| Fedora, x86-64 | `.rpm` | Linux Bluetooth Classic via BlueZ; Rust hardware QA pending |
+| macOS, Apple Silicon / Intel | `.app` in a ZIP | Experimental Bluetooth Classic support; real-speaker QA pending |
+| Windows, x86-64 | Portable `.exe` | Optional Linux bridge over SSH; no direct Windows Bluetooth control |
 
-## Installation (Arch / CachyOS)
+On Debian or Ubuntu, install with `sudo apt install ./openpulse5_*_amd64.deb`;
+on Fedora use `sudo dnf install ./openpulse5-*.x86_64.rpm`. Use a normal desktop
+session with Bluetooth and OpenGL enabled. Linux binary packages are built on
+Ubuntu 22.04. A package build does not verify a real speaker connection.
 
-Install the required system dependencies:
+On macOS, unzip the download and open **OpenPulse5.app**, then allow Bluetooth
+access if prompted. The bundle is ad-hoc signed, not Apple-notarized. Windows
+downloads are unsigned.
 
-```bash
-sudo pacman -S python python-gobject gtk4 libadwaita python-cairo bluez bluez-utils
-```
+## Start here
 
-Pair and connect your JBL Pulse 5 via Bluetooth, then run:
-
-```bash
-python3 openpulse5.py
-```
-
-Or launch **OpenPulse5** directly from your desktop application launcher (`~/.local/share/applications/openpulse5.desktop`).
-
----
-
-## Keyboard Shortcuts
+1. Pair the JBL Pulse 5 in your operating system’s Bluetooth settings. Close the JBL phone app if it already has a control connection.
+2. Open **OpenPulse5** and choose the speaker from the device list.
+3. Pick a theme, change the color, or adjust the two light zones.
 
 | Shortcut | Action |
-|---|---|
-| `Ctrl+1` – `Ctrl+6` | Switch Light Show themes (`Nature` through `Canvas`) |
-| `Ctrl+L` | Toggle speaker lights on/off |
-| `Ctrl+Up` / `Ctrl+Down` | Increase / decrease brightness |
-| `Ctrl+R` | Reconnect Bluetooth L2CAP session |
-| `Ctrl+Q` | Quit OpenPulse5 |
+| --- | --- |
+| Ctrl + 1 through 6 | Switch themes |
+| Ctrl + L | Toggle lighting |
+| Ctrl + Up / Down | Adjust brightness |
+| Ctrl + R | Reconnect |
+| Ctrl + Q | Quit |
 
----
+## Windows: control through a Linux bridge
 
-## Reverse-Engineered Bluetooth Protocol (JBL Pulse 5)
+Install this same release on a Linux computer near your speaker. Pair the Pulse 5
+on Linux and confirm the Linux app can control it. The Linux computer must
+already be reachable over SSH, with `openpulse5` on your remote user's PATH.
+Use a trusted host and verify its SSH host key before proceeding. No desktop
+session or public web endpoint is required on that computer.
 
-The JBL Pulse 5 uses **GATT / ATT over BR/EDR L2CAP PSM `0x001F`**:
+In PowerShell:
 
-- **Primary Service (`0x0201–0x0224`):** `65786365-6c70-6f69-6e74-2e636f6d0000`
-- **Notify Characteristic (`0x0212`, CCCD `0x0214`):** `65786365-6c70-6f69-6e74-2e636f6d0001`
-- **Write Characteristic (`0x0222`, Write Command `0x52`):** `65786365-6c70-6f69-6e74-2e636f6d0002`
+```powershell
+$env:OPENPULSE_SSH_HOST = "pulse-linux" # Your existing SSH config alias
+.\OpenPulse5-0.2.0-windows-x64.exe
+```
 
-| Feature | Command (`h=0x0222`) | Notes / Payloads |
-|---|---|---|
-| **Select Theme** | `aa 90 01 <theme>` | `01` Nature, `02` Party, `03` Spiritual, `04` Cocktail, `05` Weather, `c1` Canvas |
-| **Select Sub-Pattern** | `aa 91 02 <theme> <pattern>` | Selects a single pattern without altering the theme playlist (Rx: `aa 88`) |
-| **Canvas Preview** | `aa 92 01 c2 c1 00 <pid> <447B RGB>` | 454-byte frame for Canvas presets or custom solid colors |
-| **Color & Playlist** | `aa 85 <len> <theme> 01 <cnt> <pids...> <loop> <R> <G> <B>` | Sets static RGB (`loop=00`) or Color Loop (`loop=01`) and enabled pattern list |
-| **Zones & Brightness** | `aa 8a 03 <bri> <body_on> <bottom_on>` | Brightness `0x14` (20) – `0x50` (80); `body_on` / `bottom_on` `00` or `01` (Rx: `aa 8c`) |
-| **Tempo** | `aa 8d 01 <speed>` | `01` Slow, `02` Medium, `03` Fast (Rx: `aa 8f`) |
-| **Ambient Sound Light** | `aa 85 0a 03 01 03 0c 0a 0b 00 82 f2 86` | Dedicated ambient light pattern (`aa 8d 01 01` tempo) |
-| **Feedback Tone** | `aa 67 01 <00/01>` | `00` Disable / `01` Enable button sound effects |
-| **Battery Query** | `aa 13 02 00 44` | Rx `aa 12 03 00 44 <pct>` (e.g. `0x64` = 100%) |
+OpenPulse5 runs the fixed `openpulse5 --bridge-stdio` command through your
+existing Windows OpenSSH client. It does not configure SSH, install a network
+listener, or handle your credentials. Direct Windows Bluetooth is not included.
+See [Bluetooth notes](docs/protocol.md) for why.
+
+## Build or contribute
+
+```sh
+cargo test --locked
+cargo run --locked --release
+```
+
+See [the protocol notes](docs/protocol.md) for what the speaker actually receives.
+The [original Python version](https://github.com/Andreas154/OpenPulse-5/tree/aa36840)
+was hardware-tested on CachyOS. That result does not transfer to the Rust port.
+When filing a Bluetooth issue, list the operating system, speaker firmware,
+and which control failed; please omit Bluetooth addresses and raw packet captures.
+
+Unofficial community project. OpenPulse5 is not affiliated with JBL or Harman.
+The source is publicly visible; this repository does not yet specify a redistribution license.
