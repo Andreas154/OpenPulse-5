@@ -65,6 +65,11 @@ cd OpenPulse-5
 ./target/release/openpulse5 --preview
 ```
 
-[Report a problem](https://github.com/Andreas154/OpenPulse-5/issues) · [Bluetooth protocol notes](docs/protocol.md) · [File checksums](https://github.com/Andreas154/OpenPulse-5/releases/download/v0.2.0/SHA256SUMS.txt)
+[Report a problem](https://github.com/Andreas154/OpenPulse-5/issues) · [File checksums](https://github.com/Andreas154/OpenPulse-5/releases/download/v0.2.0/SHA256SUMS.txt)
 
 Unofficial project. Not affiliated with JBL or Harman.
+
+## How the Bluetooth protocol works
+
+Curious what the app sends when you pick a color? The [Pulse 5 protocol guide](docs/protocol.md)
+walks through a real RGB write, Canvas patterns, and the messages the speaker sends back.

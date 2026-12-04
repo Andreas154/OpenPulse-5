@@ -2,7 +2,7 @@ name: Build OpenPulse5
 
 on:
   push:
-    branches: [main, release/v0.2.0]
+    branches: [main]
     tags: ["v*"]
   pull_request:
   workflow_dispatch:
@@ -98,44 +98,3 @@ jobs:
           name: openpulse5-${{ matrix.platform }}-${{ matrix.arch }}
           path: dist/*
           if-no-files-found: error
-
-  publish-release:
-    if: github.repository == 'Andreas154/OpenPulse-5' && github.event_name == 'push' && github.ref == 'refs/heads/release/v0.2.0'
-    needs: package
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: openpulse5-*
-          merge-multiple: true
-          path: dist
-      - name: Verify assets and publish prerelease
-        env:
-          GH_TOKEN: ${{ github.token }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          tag=${GITHUB_REF_NAME#release/}
-          version=$(sed -nE 's/^version = "([0-9]+\.[0-9]+\.[0-9]+)"$/\1/p' Cargo.toml)
-          test "$tag" = "v$version"
-          assets=(
-            "dist/openpulse5_${version}_amd64.deb"
-            "dist/openpulse5-${version}-1.x86_64.rpm"
-            "dist/OpenPulse5-${version}-macos-arm64.dmg"
-            "dist/OpenPulse5-${version}-macos-x64.dmg"
-          )
-          for asset in "${assets[@]}"; do test -s "$asset"; done
-          (cd dist && sha256sum ./*.deb ./*.rpm ./*.dmg > SHA256SUMS.txt)
-          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            test "$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft --jq '.isDraft')" = true
-            # A previous attempt may have left a draft. Do not mix builds.
-            test "$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json targetCommitish --jq '.targetCommitish')" = "$GITHUB_SHA"
-          else
-            test -f "docs/release-notes-$tag.md"
-            gh release create "$tag" --target "$GITHUB_SHA" --repo "$GITHUB_REPOSITORY" --draft --prerelease --title "OpenPulse5 $tag" --notes-file "docs/release-notes-$tag.md"
-          fi
-          gh release upload "$tag" --repo "$GITHUB_REPOSITORY" --clobber "${assets[@]}" dist/SHA256SUMS.txt
-          gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --draft=false --prerelease
