@@ -32,7 +32,7 @@ Section: utils
 Priority: optional
 Architecture: $deb_arch
 Maintainer: OpenPulse5 contributors <149875735+Andreas154@users.noreply.github.com>
-Depends: libc6 (>= 2.35), libgcc-s1, libgl1, libegl1, bluez
+Depends: libc6 (>= 2.35), libgcc-s1, libgl1, libegl1, libxkbcommon0, libxkbcommon-x11-0, libwayland-client0, bluez
 Homepage: https://github.com/Andreas154/OpenPulse-5
 Description: Desktop lighting controller for the JBL Pulse 5
  OpenPulse5 is an unofficial native application for controlling the Pulse 5

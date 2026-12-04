@@ -9,6 +9,9 @@ Source1:        io.github.Andreas154.OpenPulse5.desktop
 Source2:        io.github.Andreas154.OpenPulse5.svg
 Source3:        README.md
 Requires:       bluez
+Requires:       libxkbcommon
+Requires:       libxkbcommon-x11
+Requires:       libwayland-client.so.0()(64bit)
 Requires:       libGL.so.1()(64bit)
 Requires:       libEGL.so.1()(64bit)
 
