@@ -106,7 +106,7 @@ jobs:
           if-no-files-found: error
 
   publish-release:
-    if: github.event_name == 'push' && (startsWith(github.ref, 'refs/heads/release/v') || startsWith(github.ref, 'refs/tags/v'))
+    if: ${{ false }} # Hold pending original-interface parity
     needs: package
     runs-on: ubuntu-latest
     permissions:
