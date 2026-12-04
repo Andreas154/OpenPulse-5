@@ -3,7 +3,7 @@
 </p>
 <h1 align="center">OpenPulse5</h1>
 <p align="center"><strong>A desktop lighting controller for the JBL Pulse 5.</strong><br>
-Tune the light show without reaching for your phone.</p>
+The original GTK4 and Libadwaita interface, now written in Rust.</p>
 <p align="center">
   <a href="https://github.com/Andreas154/OpenPulse-5/releases"><img alt="Downloads and release notes" src="https://img.shields.io/badge/download-GitHub%20Releases-ff3f75?style=flat-square"></a>
   <a href="https://github.com/Andreas154/OpenPulse-5/actions/workflows/build.yml"><img alt="Build and package status" src="https://img.shields.io/github/actions/workflow/status/Andreas154/OpenPulse-5/build.yml?style=flat-square"></a>
@@ -23,22 +23,20 @@ the speaker’s battery level. It controls lighting, not audio playback.
 ## Downloads and Bluetooth support
 
 Get the package for your system from [GitHub Releases](https://github.com/Andreas154/OpenPulse-5/releases).
-The Rust application doesn’t require Python or GTK.
+The app is fully compiled in Rust and no longer requires Python. It retains the original GTK4 and Libadwaita interface.
 
 | Platform | Download | Hardware control |
 | --- | --- | --- |
-| Debian / Ubuntu, x86-64 | `.deb` | Linux Bluetooth Classic via BlueZ; Rust hardware QA pending |
+| Debian 13+ / Ubuntu 24.04+, x86-64 | `.deb` | Linux Bluetooth Classic via BlueZ; Rust hardware QA pending |
 | Fedora, x86-64 | `.rpm` | Linux Bluetooth Classic via BlueZ; Rust hardware QA pending |
 | macOS, Apple Silicon / Intel | `.app` in a ZIP | Experimental Bluetooth Classic support; real-speaker QA pending |
-| Windows, x86-64 | Portable `.exe` | Optional Linux bridge over SSH; no direct Windows Bluetooth control |
+| Windows, x86-64 | Portable ZIP with `.exe` and GTK runtime | Optional Linux bridge over SSH; no direct Windows Bluetooth control |
 
 On Debian or Ubuntu, install with `sudo apt install ./openpulse5_*_amd64.deb`;
 on Fedora use `sudo dnf install ./openpulse5-*.x86_64.rpm`. Use a normal desktop
-session with Bluetooth and OpenGL enabled. Linux binary packages are built on
-Ubuntu 22.04. A package build does not verify a real speaker connection.
+session with Bluetooth enabled. The Linux packages install the required GTK libraries. A package build does not verify a real speaker connection.
 
-On macOS, unzip the download and open **OpenPulse5.app**, then allow Bluetooth
-access if prompted. The bundle is ad-hoc signed, not Apple-notarized. Windows
+On macOS, install the GTK runtime with `brew install libadwaita adwaita-icon-theme`, unzip the download, and open **OpenPulse5.app**. Allow Bluetooth access if prompted. The bundle is ad-hoc signed, not Apple-notarized. Windows
 downloads are unsigned.
 
 ## Start here
@@ -63,11 +61,11 @@ already be reachable over SSH, with `openpulse5` on your remote user's PATH.
 Use a trusted host and verify its SSH host key before proceeding. No desktop
 session or public web endpoint is required on that computer.
 
-In PowerShell:
+Extract the whole Windows ZIP before running the EXE. From the extracted folder in PowerShell:
 
 ```powershell
 $env:OPENPULSE_SSH_HOST = "pulse-linux" # Your existing SSH config alias
-.\OpenPulse5-0.2.0-windows-x64.exe
+.\bin\OpenPulse5.exe
 ```
 
 OpenPulse5 runs the fixed `openpulse5 --bridge-stdio` command through your
@@ -76,6 +74,9 @@ listener, or handle your credentials. Direct Windows Bluetooth is not included.
 See [Bluetooth notes](docs/protocol.md) for why.
 
 ## Build or contribute
+
+Install the development packages for GTK4 and Libadwaita 1.4 or newer, plus `pkg-config`.
+On CachyOS or Arch: `sudo pacman -S gtk4 libadwaita pkgconf`.
 
 ```sh
 cargo test --locked

@@ -8,7 +8,10 @@ arch=${4:?target mac architecture required}
 mkdir -p "$out"
 scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
-app="$scratch/OpenPulse5.app"
+payload="$scratch/download"
+app="$payload/OpenPulse5.app"
+mkdir -p "$payload"
+cp "$root/packaging/macos-readme.txt" "$payload/READ-ME-FIRST.txt"
 install -m755 -d "$app/Contents/MacOS" "$app/Contents/Resources"
 install -m755 "$bin" "$app/Contents/MacOS/openpulse5"
 cp "$root/packaging/Info.plist" "$app/Contents/Info.plist"
@@ -22,7 +25,28 @@ for s in 16 32 128 256 512; do
   sips -z "$((s*2))" "$((s*2))" "$root/assets/openpulse5-logo.png" --out "$iconset/icon_${s}x${s}@2x.png" >/dev/null
 done
 iconutil --convert icns "$iconset" --output "$app/Contents/Resources/OpenPulse5.icns"
+# Use stable opt links instead of Homebrew's versioned Cellar directory.
+# This intentionally ships a Homebrew-backed bundle, not a standalone GTK runtime.
+exe="$app/Contents/MacOS/openpulse5"
+deps=$(otool -L "$exe")
+printf '%s\n' "$deps"
+grep -q 'libadwaita-1' <<< "$deps"
+grep -q 'libgtk-4' <<< "$deps"
+prefix=$(brew --prefix)
+while read -r dep _; do
+  case "$dep" in
+    "$prefix"/Cellar/*)
+      rel=${dep#"$prefix/Cellar/"}
+      formula=${rel%%/*}
+      after_name=${rel#*/}
+      after_version=${after_name#*/}
+      stable="$prefix/opt/$formula/$after_version"
+      test -f "$stable"
+      install_name_tool -change "$dep" "$stable" "$exe"
+      ;;
+  esac
+done <<< "$deps"
 plutil -lint "$app/Contents/Info.plist"
 codesign --force --sign - "$app"
 codesign --verify --deep --strict "$app"
-ditto -c -k --sequesterRsrc --keepParent "$app" "$out/OpenPulse5-$version-macos-$arch.zip"
+ditto -c -k --sequesterRsrc "$payload" "$out/OpenPulse5-$version-macos-$arch.zip"

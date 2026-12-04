@@ -94,6 +94,7 @@ fn palette(pattern: u8) -> Option<&'static [u8; RGB_BYTES]> {
     }
 }
 
+#[cfg(test)]
 pub fn has_canvas_palette(pattern: u8) -> bool {
     palette(pattern).is_some()
 }

@@ -5,5 +5,5 @@ Comment=Desktop lighting controller for the JBL Pulse 5
 Exec=openpulse5
 Icon=io.github.Andreas154.OpenPulse5
 Terminal=false
-Categories=Utility;Settings;
+Categories=Utility;
 Keywords=Bluetooth;JBL;Pulse;Lighting;

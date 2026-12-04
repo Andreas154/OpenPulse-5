@@ -1,18 +1,21 @@
 //! Keep the original JSON keys so switching versions preserves local preferences.
 use serde::{Deserialize, Serialize};
-use std::{env, fs, io, path::PathBuf};
+use std::{collections::BTreeMap, env, fs, io, path::PathBuf};
 
 #[derive(Debug, Deserialize, Serialize)]
 #[serde(default)]
 pub(super) struct Settings {
     pub theme_mode: String,
     pub speaker_name: String,
+    #[serde(flatten)]
+    extra: BTreeMap<String, serde_json::Value>,
 }
 impl Default for Settings {
     fn default() -> Self {
         Self {
             theme_mode: "dark".into(),
-            speaker_name: "Pulse 5".into(),
+            speaker_name: "OpenPulse5".into(),
+            extra: BTreeMap::new(),
         }
     }
 }

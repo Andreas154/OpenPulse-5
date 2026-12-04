@@ -24,6 +24,9 @@ install -Dm755 "$bin" "$stage/usr/bin/openpulse5"
 install -Dm644 "$root/packaging/$id.desktop" "$stage/usr/share/applications/$id.desktop"
 install -Dm644 "$root/assets/openpulse5-logo.svg" "$stage/usr/share/icons/hicolor/scalable/apps/$id.svg"
 install -Dm644 "$root/README.md" "$stage/usr/share/doc/openpulse5/README.md"
+# Record the real libc floor of this binary, including developer-local package builds.
+libc_min=$(objdump -T "$bin" | sed -nE '/\*UND\*/s/.*\(GLIBC_([0-9.]+)\).*/\1/p' | sort -V | tail -n1)
+test -n "$libc_min"
 mkdir -p "$stage/DEBIAN"
 cat > "$stage/DEBIAN/control" <<CONTROL
 Package: openpulse5
@@ -32,7 +35,7 @@ Section: utils
 Priority: optional
 Architecture: $deb_arch
 Maintainer: OpenPulse5 contributors <149875735+Andreas154@users.noreply.github.com>
-Depends: libc6 (>= 2.35), libgcc-s1, libgl1, libegl1, libxkbcommon0, libxkbcommon-x11-0, libwayland-client0, bluez
+Depends: libc6 (>= $libc_min), libgcc-s1, libgtk-4-1, libadwaita-1-0 (>= 1.4), adwaita-icon-theme, bluez
 Homepage: https://github.com/Andreas154/OpenPulse-5
 Description: Desktop lighting controller for the JBL Pulse 5
  OpenPulse5 is an unofficial native application for controlling the Pulse 5

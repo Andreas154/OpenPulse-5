@@ -7,7 +7,8 @@ repository = "https://github.com/Andreas154/OpenPulse-5"
 publish = false
 
 [dependencies]
-eframe = { version = "0.31.1", default-features = false, features = ["default_fonts", "glow", "wayland", "x11"] }
+gtk4 = "0.10"
+libadwaita = { version = "0.8", features = ["v1_4"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 [target.'cfg(target_os = "linux")'.dependencies]

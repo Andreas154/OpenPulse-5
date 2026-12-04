@@ -9,11 +9,9 @@ Source1:        io.github.Andreas154.OpenPulse5.desktop
 Source2:        io.github.Andreas154.OpenPulse5.svg
 Source3:        README.md
 Requires:       bluez
-Requires:       libxkbcommon
-Requires:       libxkbcommon-x11
-Requires:       libwayland-client.so.0()(64bit)
-Requires:       libGL.so.1()(64bit)
-Requires:       libEGL.so.1()(64bit)
+Requires:       gtk4
+Requires:       libadwaita >= 1.4
+Requires:       adwaita-icon-theme
 
 %global debug_package %{nil}
 %global __brp_strip %{nil}
